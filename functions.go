@@ -377,11 +377,11 @@ func printAnsiColors(color string, reset string) string {
 	var sb strings.Builder
 	sb.WriteString("\n")
 	for i := 0; i < 8; i++ {
-		sb.WriteString(fmt.Sprintf("\x1b[48;5;%dm  ", i))
+		fmt.Fprintf(&sb, "\x1b[48;5;%dm  ", i)
 	}
 	sb.WriteString("\x1b[0m\n")
 	for i := 8; i < 16; i++ {
-		sb.WriteString(fmt.Sprintf("\x1b[48;5;%dm  ", i))
+		fmt.Fprintf(&sb, "\x1b[48;5;%dm  ", i)
 	}
 	sb.WriteString("\x1b[0m")
 	return sb.String()
