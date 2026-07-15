@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 )
 
 type Config struct {
@@ -16,6 +17,7 @@ type Config struct {
 	Version string                       `json:"version"`
 	Arts    map[string][]string          `json:"arts"`
 	Art     string                       `json:"art"`
+	AutoArt bool                         `json:"auto_art"`
 }
 
 func loadConfig(scheme string) {
@@ -44,29 +46,29 @@ func loadConfig(scheme string) {
 
 	selectedScheme := cfg.Schemes[cfg.Scheme]
 
-	actions := map[string]func(string, string){
-		"art":          func(color string, reset string) { displayArt() },
-		"title":        func(color string, reset string) { showTitle(color, reset) },
-		"os":           func(color string, reset string) { displayOs(color, reset) },
-		"hostname":     func(color string, reset string) { displayHostname(color, reset) },
-		"kernel":       func(color string, reset string) { displayKernel(color, reset) },
-		"uptime":       func(color string, reset string) { displayUptime(color, reset) },
-		"bootime":      func(color string, reset string) { displayBootTime(color, reset) },
-		"procs":        func(color string, reset string) { displayProcs(color, reset) },
-		"cpu":          func(color string, reset string) { displayCpu(color, reset) },
-		"gpu":          func(color string, reset string) { displayGpu(color, reset) },
-		"mb":           func(color string, reset string) { displayMB(color, reset) },
-		"memory":       func(color string, reset string) { displayMemory(color, reset) },
-		"memorymodels": func(color string, reset string) { displayRamModel(color, reset) },
-		"swap":         func(color string, reset string) { displaySwap(color, reset) },
-		"packages":     func(color string, reset string) { displayPackages(color, reset) },
-		"disk":         func(color string, reset string) { displayDisk(color, reset) },
-		"ip":           func(color string, reset string) { displayNetwork(color, reset) },
+	actions := map[string]func(string, string) string{
+		"art":          func(color string, reset string) string { return displayArt() },
+		"title":        showTitle,
+		"os":           displayOs,
+		"hostname":     displayHostname,
+		"kernel":       displayKernel,
+		"uptime":       displayUptime,
+		"bootime":      displayBootTime,
+		"procs":        displayProcs,
+		"cpu":          displayCpu,
+		"gpu":          displayGpu,
+		"mb":           displayMB,
+		"memory":       displayMemory,
+		"memorymodels": displayRamModel,
+		"swap":         displaySwap,
+		"packages":     displayPackages,
+		"disk":         displayDisk,
+		"ip":           displayNetwork,
 		"colors":       printAnsiColors,
-		"credits":      func(color string, reset string) { credits(color, reset) },
-		"locale":       func(color string, reset string) { displayLocale(color, reset) },
-		"battery":      func(color string, reset string) { displayBattery(color, reset) },
-		"host":         func(color string, reset string) { displayHost(color, reset) },
+		"credits":      credits,
+		"locale":       displayLocale,
+		"battery":      displayBattery,
+		"host":         displayHost,
 	}
 
 	colors := map[string]string{
@@ -112,35 +114,80 @@ func loadConfig(scheme string) {
 		"Olive":        "\033[38;2;128;128;0m",   // #808000
 		"Turquoise":    "\033[38;2;64;224;208m",  // #40E0D0
 		"HotPink":      "\033[38;2;255;105;180m", // #FF69B4
+		"SeaGreen":     "\033[38;2;46;139;87m",   // #2E8B57
+		"PaleGreen":    "\033[38;2;152;251;152m", // #98FB98
+		"PaleBlue":     "\033[38;2;173;216;230m", // #ADD8E6
+		"Sky":          "\033[38;2;135;206;235m", // #87CEEB
+		"Blush":        "\033[38;2;222;93;131m",  // #DE5D83
+		"Sand":         "\033[38;2;194;178;128m", // #C2B280
+		"Smoke":        "\033[38;2;176;182;188m", // #B0B6BC
+		"Peach":        "\033[38;2;255;218;185m", // #FFDAB9
+		"Cream":        "\033[38;2;255;253;208m", // #FFFDD0
 	}
 
 	selectedOrder := cfg.Orders[cfg.Order]
 
 	selectedColors := cfg.Colors[cfg.Color]
 
-	/*
-		selectedArt := cfg.Arts[cfg.Art]
+	var artLines []string
+	var infoLines []string
 
-		version := cfg.Version
+	artEnabled := selectedScheme["art"]
 
-
-
-		for i, line := range selectedArt {
-			fmt.Println(line, )
-
-	*/
-
-	//var stats []string
-
-	for _, key := range selectedOrder {
-		if value, ok := selectedScheme[key]; ok && value {
-			if fn, ok := actions[key]; ok {
-				colorname := selectedColors[key] //og
-				colorCode := colors[colorname]
-				reset := colors["Reset"]
-				fn(colorCode, reset)
-			}
+	if artEnabled {
+		if cfg.AutoArt {
+			artLines = getDistro()
+		} else {
+			artLines = cfg.Arts[cfg.Art]
 		}
 	}
 
+	for _, key := range selectedOrder {
+		if !selectedScheme[key] {
+			continue
+		}
+		if key == "art" && artEnabled {
+			continue
+		}
+		fn, ok := actions[key]
+		if !ok {
+			continue
+		}
+
+		colorname := selectedColors[key]
+		colorCode := colors[colorname]
+		reset := colors["Reset"]
+		output := fn(colorCode, reset)
+		if output == "" {
+			continue
+		}
+		switch key {
+		case "title":
+			infoLines = append(strings.Split(output, "\n"), infoLines...)
+		case "colors":
+			infoLines = append(infoLines, strings.Split(output, "\n")...)
+		default:
+			infoLines = append(infoLines, strings.Split(output, "\n")...)
+		}
+	}
+
+	if artEnabled && len(artLines) > 0 {
+		fmt.Print("\n \n")
+		renderSide(artLines, infoLines)
+	} else {
+		fmt.Print("\n \n")
+		for _, key := range selectedOrder {
+			if value, ok := selectedScheme[key]; ok && value {
+				if fn, ok := actions[key]; ok {
+					colorname := selectedColors[key] //og
+					colorCode := colors[colorname]
+					reset := colors["Reset"]
+					output := fn(colorCode, reset)
+					if output != "" {
+						fmt.Println(output)
+					}
+				}
+			}
+		}
+	}
 }

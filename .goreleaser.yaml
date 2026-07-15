@@ -39,6 +39,19 @@ archives:
       - goos: windows
         formats: [zip]
 
+nfpms:
+  - id: packages
+    package_name: fullfetch
+    file_name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Arch }}"
+    description: A neofetch/fastfetch-inspired CLI system info tool
+    homepage: https://github.com/Buct0r/fullfetch
+    maintainer: Buct0r <bucktor@proton.me>
+    license: MIT
+    formats:
+      - deb
+      - rpm
+    bindir: /usr/bin
+
 checksum:
   name_template: 'checksums.txt'
 
@@ -50,6 +63,8 @@ changelog:
       - "^test:"
 
 release:
+  extra_files:
+    - glob: install.sh
   footer: >-
 
     ---

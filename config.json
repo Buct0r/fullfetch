@@ -1,4 +1,6 @@
 {
+   "version" : "3.0.0",
+    
    "scheme": "all",
     
     "schemes" : {
@@ -84,7 +86,7 @@
         "custom" : ["os", "hostname", "kernel", "uptime", "cpu", "gpu", "memory", "memorymodels", "disk", "ip", "colors"]
     },
 
-    "colorScheme": "default",
+    "colorScheme": "mono",
 
     "colorSchemes": {
 
@@ -197,6 +199,7 @@
         }
     },
 
+    "auto_art" : true,
     "art" : "defaultv1",
 
     "arts": {

@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 )
 
-const version = "2.2.0" //updated on date 02/05/26
+const version = "3.0.0" //updated on date 15/07/26
 func main() {
 	var showVersion bool
 	var generate bool
@@ -29,6 +29,8 @@ func main() {
 
 	path := getConfigPath()
 	text := `{
+    "version" : "3.0.0",
+    
    "scheme": "all",
     
     "schemes" : {
@@ -227,6 +229,7 @@ func main() {
         }
     },
 
+    "auto_art" : true,
     "art" : "defaultv1",
 
     "arts": {
@@ -349,32 +352,6 @@ func main() {
 		os.Exit(0)
 	}
 
-	/*
-	       if generate {
-	   		if path == "" {
-	   			configDir, _ := os.UserConfigDir()
-	   			configPath := filepath.Join(configDir, "fullfetch", "config.json")
-	   			if err := os.MkdirAll(filepath.Dir(configPath), 0755); err != nil {
-	   				panic(err)
-	   			}
-	   			newFile, err := os.Create(configPath)
-	   			if err != nil {
-	   				panic(err)
-	   			} else {
-	   				defer newFile.Close()
-	   			}
-	   			_, err = newFile.WriteString(text + "\n")
-
-	   			if err != nil {
-	   				panic(err)
-	   			}
-	   			fmt.Println("Config file created succesfully, you can now edit it at", configPath)
-	   		} else {
-	   			fmt.Println("Config file already exist, operation aborted :/")
-	   		}
-	   		os.Exit(0)
-	   	}*/
-
 	if showConfig {
 		if path != "" {
 			fmt.Println("The config file is located at: ", path)
@@ -390,14 +367,9 @@ func main() {
 		fmt.Println("-h, --help     ->      Shows all available commands")
 		fmt.Println("-c             ->      Shows config file location")
 		fmt.Println("-gen           ->      Generate customizable config file")
-		fmt.Print("-v, --verision ->      Displays the current version\n\n")
+		fmt.Print("-v, --version  ->      Displays the current version\n\n")
 		os.Exit(0)
 	}
-
-	fmt.Print("\n \n")
-
-	//color := "\033[38;5;208m"
-	//reset := "\033[0m"
 
 	loadConfig(text)
 

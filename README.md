@@ -13,15 +13,15 @@ A completely customizable CLI system information tool made with Go
 
 <p style="font-size: 1.1em;" align="center">
 fullfetch is a <a href="https://github.com/dylanaraps/neofetch">neofetch</a> and <a href="https://github.com/fastfetch-cli/fastfetch">fastfetch</a> inspired CLI application for showing system
-informations and fully customizable. The customization can be modified by editing
-the <code>config.json</code>.</p><br>
+information with automatic distro logo detection, side-by-side rendering, and full
+customization via <code>config.json</code>.</p><br>
 
 <p align="center">
-<img src="imgs/fullfetch_ub.png" width="400px"><br>
+<img src="imgs/fullfetch_ub.png" ><br>
 </p>
 
 <p style="font-size: 1.1em;" align="center">
-fullfetch displays the selected properties in the config file. You can fully select the amount of properties, the order and the color for the titles. Before the output fullfetch displays a custom ASCII art, fully replaceable and customizable. In the config file you can also find pre-customized schemes.</p>
+fullfetch displays the selected properties side-by-side with an auto-detected distro ASCII logo (26 logos built-in). You can fully select which properties to show, their order, and the color for each label. Choose from pre-made color schemes or create your own. Package counting is optimized with native filesystem reads — no shell dependencies, and Windows Winget/Scoop support is built in.</p>
 
 <p align="center">
 <img src="imgs/fullfetch_min.png" alt="fullfetch">
@@ -47,38 +47,32 @@ winget install fullfetch
 
 
 ## Linux
-### Pre-built package
-Head to the [release page](https://github.com/Buct0r/fullfetch/releases) and download the correct package for your distro and architecture. For now It's only available for debian based distros for both x86 and ARM, and rpm package only in the x86 version.
 
-#### Debian based:
-Download the <code>fullfetch_(your_arch).deb</code>. Head to the download folder with a terminal and type:
-```bash
-sudo dpkg -i fullfetch_(your_arch).deb
-```
-Reload the terminal and type
-```bash
-$ fullfetch
+### Quick install (any distro)
+```sh
+curl -sfL https://github.com/Buct0r/fullfetch/releases/latest/download/install.sh | sh
 ```
 
-#### rpm based (fedora, Red Hat)
-Download the <code>fullfetch-(current version)-1.fc42.x86_64.rpm</code>(For now only available for x86). Head to the download folder with a terminal and type:
+### Debian / Ubuntu (.deb)
+Download the `.deb` package for your architecture from the [release page](https://github.com/Buct0r/fullfetch/releases) and install:
 ```bash
-sudo dnf install ~/(Downloaddir)/fullfetch-(current version)-1.fc42.x86_64.rpm
-```
-Reload the terminal and type
-```bash
-$ fullfetch
+sudo dpkg -i fullfetch_<version>_<arch>.deb
 ```
 
-### Homebrew 
-Add the tap:
+### Fedora / RHEL (.rpm)
+Download the `.rpm` package from the [release page](https://github.com/Buct0r/fullfetch/releases) and install:
+```bash
+sudo dnf install fullfetch_<version>_<arch>.rpm
+```
+
+### Homebrew
 ```zsh
 brew tap Buct0r/fullfetch
-```
-and then install it: 
-```zsh
 brew install fullfetch
 ```
+
+### Portable (any Linux)
+Download the `fullfetch_Linux_<arch>.tar.gz` from the [release page](https://github.com/Buct0r/fullfetch/releases), extract and place the binary in your `PATH`.
 
 ## Mac OS
 
@@ -123,28 +117,41 @@ go build .
 
 # Customization
 You can customize pretty much every aspect of fullfetch. You can choose what to display, in which order and what color should the parameters be displayed. With the
-<code>go install</code> command, fullfetch uses an embedded version of the <code>config.json</code> file. If you  want to customize everything run the command:
+<code>go install</code> command, fullfetch uses an embedded version of the <code>config.json</code> file. If you want to customize everything run the command:
 ``` bash
-fullfetch --gen
+fullfetch -gen
 ```  
 
-By default, running the command <code>fullfetch --gen</code> will generate a <code>config.json</code> file in the config directory for the system. There you can customize. In case the file is set to read-only, just edit the file with sudo privilegies.
+This will generate a <code>config.json</code> file in the system config directory.
 
-Here there are all of the parameters you can customize: 
+In the config you can set:
 
-Parameters:
+| Setting | Description |
+|---------|-------------|
+| `scheme` | Which display scheme to use (which fields are shown) |
+| `schemes` | Define which fields each scheme includes |
+| `order` | Which ordering preset to use |
+| `orders` | Define the field order for each preset |
+| `colorScheme` | Which color scheme to use |
+| `colorSchemes` | Define colors for each field in each color scheme |
+| `auto_art` | Auto-detect and show the distro ASCII logo (`true` / `false`) |
+| `art` | Which custom art preset to display |
+| `arts` | Define custom ASCII art presets |
+
+### Display Parameters
 - art    
 - title (user@hostname)   
 - os       
 - hostname
 - kernel   
 - uptime 
+- bootime
 - processes    
 - cpu    
 - gpu  
-- motherboard
+- mb (motherboard)
 - memory   
-- memory info
+- memorymodels
 - swap
 - packages
 - disk   
@@ -155,87 +162,24 @@ Parameters:
 - battery 
 - host
 
-You can also change the order of the displayed parameters by modifing the <code>"order"</code> section in the <code>config.json</code> file
-
+### Available Colors
 - Reset
-- Red
-- Green
-- Yellow
-- Blue
-- Magenta
-- Cyan
-- Gray
-- White
-- Orange
-- Purple
-- Pink
-- Brown
-- Black
-- LightGray
-- DarkGray
-- LightRed
-- LightGreen
-- LightYellow
-- LightBlue
-- LightMagenta
-- LightCyan
-- LightOrange
-- LightPurple
-- LightPink
-- LightBrown
-- BrightPink
-- Rose
-- Coral
-- Teal
-- Mint
-- Lime
-- Sunset
-- Lavender
-- Slate
-- Mustard
-- DeepBlue
-- Amber
-- Crimson
-- Olive
-- Turquoise
-- HotPink
+- Red, Green, Yellow, Blue, Magenta, Cyan, Gray, White, Black
+- Orange, Purple, Pink, Brown
+- LightGray, DarkGray, LightRed, LightGreen, LightYellow
+- LightBlue, LightMagenta, LightCyan, LightOrange, LightPurple, LightPink, LightBrown
+- BrightPink, Rose, Coral
+- Teal, Mint, Lime, SeaGreen, PaleGreen, Olive
+- PaleBlue, Sky, DeepBlue, Turquoise
+- Sunset, Amber, Peach, Cream, Mustard, Sand, Blush
+- Lavender, Slate, Smoke, HotPink, Crimson
 <br>
 
-You can choose between different pre-made color schemes and also make your own
+### Color Schemes
+Choose between pre-made color schemes: `default`, `soft`, `mono`, or create your own. Each scheme maps display parameters to colors from the list above.
 
-The last thing that you can customize is the ASCII art displayed before all of the parameters. The default <code>config.json</code> file includes 3 different versions of the logo in ASCII art, but you can also make your own customized ASCII art to make fullfetch more beautiful
-
-
-# Future updates
-## Log 1 
-
-Not fully completed ❌<br>
-Next features:
-- New customization options ✅
-- More parameters to display ✅
-- ARM build for rpm ❌
-- Adding fullfetch to official packages repositories (apt, dnf, AUR ecc.) ❌
-- Adding fullfetch to winget repository ❌
-- tar.gz file for every os and arch ❌
-- adding fullfetch to homebrew ❌
-
-## Log 2
-Not fully completed ❌
-- Adding fullfetch to official packages repositories (apt, dnf, AUR ecc.) ❌
-- Adding fullfetch to winget repository ✅
-- tar.gz file for every os and arch ✅
-- adding fullfetch to homebrew ✅
-- adding at least one new feature ✅
-
-## Log 3 
-Completed ✅
-- Adding motherboard info ✅
-- Adding RAM info ✅
-- Adding packages count ✅
-
-## Log 4
-Pending ⚠️
-- General code optimization
+### ASCII Art
+The ASCII art is auto-detected from your distro (26 distro logos built-in). You can disable auto-detection by setting <code>"auto_art": false</code> and choose a custom art preset via the <code>"art"</code> field. Define your own in the <code>"arts"</code> section.
 
 
 # Conclusion
