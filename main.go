@@ -415,14 +415,16 @@ func checkNewVersion() error {
 	}
 	resp, err := client.Get("https://api.github.com/repos/Buct0r/fullfetch/releases/latest")
 	if err != nil {
-		return fmt.Errorf("Error making the HTTP request: %v", err)
+		return fmt.Errorf("error making the HTTP request: %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	newVersion := ""
 	if resp.StatusCode == http.StatusOK {
 		var result map[string]interface{}
-		json.NewDecoder(resp.Body).Decode(&result)
+		if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+			return fmt.Errorf("error decoding response: %v", err)
+		}
 		newVersion = result["tag_name"].(string)
 	}
 
@@ -430,7 +432,7 @@ func checkNewVersion() error {
 		fmt.Printf("A new version of fullfetch is available: %s (current: %s)\n", newVersion, currentVersion)
 		fmt.Print("Do you want to download the latest release?: (y/N)")
 		var input string
-		fmt.Scanln(&input)
+		_, _ = fmt.Scanln(&input)
 		if input == "y" || input == "Y" {
 			fmt.Println("Downloading the latest release...")
 			if runtime.GOOS == "windows" {
