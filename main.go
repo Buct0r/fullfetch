@@ -1,25 +1,34 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
+	"net/http"
 	"os"
+	"os/exec"
 	"os/user"
 	"path/filepath"
+	"runtime"
+	"time"
 )
 
-const version = "3.0.0" //updated on date 15/07/26
+const version = "3.1.0" //updated on date 17/07/26
 func main() {
 	var showVersion bool
 	var generate bool
 	var showConfig bool
 	var showHelp bool
+	var update bool
+	var migrate bool
 	flag.BoolVar(&showHelp, "h", false, "Show available commands")
 	flag.BoolVar(&showHelp, "help", false, "Show available commands")
 	flag.BoolVar(&showConfig, "c", false, "Show config file location")
 	flag.BoolVar(&showVersion, "version", false, "print version and exit")
 	flag.BoolVar(&showVersion, "v", false, "print version and exit")
 	flag.BoolVar(&generate, "gen", false, "generates config file")
+	flag.BoolVar(&update, "update", false, "check for new version and update if available")
+	flag.BoolVar(&migrate, "migrate", false, "update config file with latest default fields")
 	flag.Parse()
 
 	if showVersion {
@@ -29,7 +38,7 @@ func main() {
 
 	path := getConfigPath()
 	text := `{
-    "version" : "3.0.0",
+    "version" : "3.1.0",
     
    "scheme": "all",
     
@@ -257,26 +266,26 @@ func main() {
                                 
         ],
         "defaultv2": [
-                "               @%%%%%%@@%                  %s",
-                "           %@@@@#**###%%@@@@%              %s",
-                "         #@%#***#######%%%%%@@             %s",
-                "         #@*#%%%%@@@@@@@@@@%%@             %s",
-                "         #@#%%=-:-======+*@%%@             %s",
-                "         #@#%%=:.:======+*@%%@             %s",
-                "         #@#%%@@@@@@@@@@@@@%%@             %s",
-                "         #@#%%=:.:======+*@%%@             %s",
-                "         #@#%%=:.:======+*@%%@             %s",
-                "         #@#%%=:.:======+*@%%@             %s",
-                "         #@#%@@@@@@@@@@@@@@%%@             %s",
-                "         #@#%%=:.:======+*@%%@             %s",
-                "         #@#%%=:.:======+*@%%@             %s",
-                "         #@#%%++=+******##@%%@             %s",
-                "         #@#%%@@@@@@@@@@@@@%%@             %s",
-                "         #@#%%=::-======+*@%%@             %s",
-                "         #@#%%+=-=+++++++*@%%@             %s",
-                "         #@#%@%%@@@@@@@@@@@%%@             %s",
-                "         #@@%#*#%%%%%%%%%%%%@@             %s",
-                "           %@@@@@@@@@@@@@@@@%              %s"
+                "               @%%%%%%@@%                  ",
+                "           %@@@@#**###%%@@@@%              ",
+                "         #@%#***#######%%%%%@@             ",
+                "         #@*#%%%%@@@@@@@@@@%%@             ",
+                "         #@#%%=-:-======+*@%%@             ",
+                "         #@#%%=:.:======+*@%%@             ",
+                "         #@#%%@@@@@@@@@@@@@%%@             ",
+                "         #@#%%=:.:======+*@%%@             ",
+                "         #@#%%=:.:======+*@%%@             ",
+                "         #@#%%=:.:======+*@%%@             ",
+                "         #@#%@@@@@@@@@@@@@@%%@             ",
+                "         #@#%%=:.:======+*@%%@             ",
+                "         #@#%%=:.:======+*@%%@             ",
+                "         #@#%%++=+******##@%%@             ",
+                "         #@#%%@@@@@@@@@@@@@%%@             ",
+                "         #@#%%=::-======+*@%%@             ",
+                "         #@#%%+=-=+++++++*@%%@             ",
+                "         #@#%@%%@@@@@@@@@@@%%@             ",
+                "         #@@%#*#%%%%%%%%%%%%@@             ",
+                "           %@@@@@@@@@@@@@@@@%              "
         ],
         "biglogo": [
         " FFFFFFFFFFFFFFFFFFFFFF                  lllllll lllllll    ffffffffffffffff                           tttt                             hhhhhhh",             
@@ -333,17 +342,20 @@ func main() {
 			}
 			newFile, err := os.Create(configPath)
 			if err != nil {
-				panic(err)
+				fmt.Println("Error creating config file:", err)
+				os.Exit(1)
 			}
 
 			defer func() {
 				if err := newFile.Close(); err != nil {
-					panic(err)
+					fmt.Println("Error closing config file:", err)
+					os.Exit(1)
 				}
 			}()
 			_, err = newFile.WriteString(text + "\n")
 			if err != nil {
-				panic(err)
+				fmt.Print("Error writing to config file: ", err)
+				os.Exit(1)
 			}
 			fmt.Println("Config file created succesfully, you can now edit it at", configPath)
 		} else {
@@ -367,12 +379,144 @@ func main() {
 		fmt.Println("-h, --help     ->      Shows all available commands")
 		fmt.Println("-c             ->      Shows config file location")
 		fmt.Println("-gen           ->      Generate customizable config file")
+		fmt.Println("-migrate       ->      Update config file with latest default fields")
+		fmt.Print("-update        ->      Check for new version and update if available\n")
 		fmt.Print("-v, --version  ->      Displays the current version\n\n")
 		os.Exit(0)
 	}
 
-	loadConfig(text)
+	if migrate {
+		migrateConfig(text, path)
+		os.Exit(0)
+	}
+
+	if update {
+		err := checkNewVersion()
+		if err != nil {
+			fmt.Println("Error checking for new version:", err)
+			os.Exit(1)
+		}
+	}
+
+	err := loadConfig(text)
+	if err != nil {
+		fmt.Println("Error loading config:", err)
+		os.Exit(1)
+	}
 
 	fmt.Print("\n")
 
+}
+
+func checkNewVersion() error {
+	currentVersion := version
+	client := &http.Client{
+		Timeout: 10 * time.Second,
+	}
+	resp, err := client.Get("https://api.github.com/repos/Buct0r/fullfetch/releases/latest")
+	if err != nil {
+		return fmt.Errorf("Error making the HTTP request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	newVersion := ""
+	if resp.StatusCode == http.StatusOK {
+		var result map[string]interface{}
+		json.NewDecoder(resp.Body).Decode(&result)
+		newVersion = result["tag_name"].(string)
+	}
+
+	if newVersion != "" && newVersion != currentVersion {
+		fmt.Printf("A new version of fullfetch is available: %s (current: %s)\n", newVersion, currentVersion)
+		fmt.Print("Do you want to download the latest release?: (y/N)")
+		var input string
+		fmt.Scanln(&input)
+		if input == "y" || input == "Y" {
+			fmt.Println("Downloading the latest release...")
+			if runtime.GOOS == "windows" {
+				cmd := exec.Command("powershell", "-Command", "irm https://github.com/Buct0r/fullfetch/releases/latest/download/install.ps1 | iex")
+				cmd.Stdout = os.Stdout
+				cmd.Stderr = os.Stderr
+				cmd.Stdin = os.Stdin
+				return cmd.Run()
+			} else {
+				cmd := exec.Command("sh", "-c", "curl -sfL https://github.com/Buct0r/fullfetch/releases/latest/download/install.sh | sh")
+
+				cmd.Stdout = os.Stdout
+				cmd.Stderr = os.Stderr
+				cmd.Stdin = os.Stdin
+				return cmd.Run()
+
+			}
+		} else {
+			fmt.Println("Update canceled.")
+		}
+	} else {
+		fmt.Printf("fullfetch it's already at the latest version: %s", currentVersion)
+	}
+	return nil
+}
+
+func migrateConfig(defaultJSON string, configPath string) {
+	var defaults Config
+	if err := json.Unmarshal([]byte(defaultJSON), &defaults); err != nil {
+		fmt.Println("Error parsing embedded defaults:", err)
+		os.Exit(1)
+	}
+
+	if configPath == "" {
+		userConfigDir, _ := os.UserConfigDir()
+		if sudoUser := os.Getenv("SUDO_USER"); sudoUser != "" {
+			usr, err := user.Lookup(sudoUser)
+			if err == nil {
+				userConfigDir = filepath.Join(usr.HomeDir, ".config")
+			}
+		}
+		configPath = filepath.Join(userConfigDir, "fullfetch", "config.json")
+	}
+
+	var cfg Config
+	data, err := os.ReadFile(configPath)
+	if err != nil {
+		fmt.Println("No existing config found. Creating default config at", configPath)
+		if err := os.MkdirAll(filepath.Dir(configPath), 0755); err != nil {
+			fmt.Println("Error creating config directory:", err)
+			os.Exit(1)
+		}
+		if err := os.WriteFile(configPath, []byte(defaultJSON+"\n"), 0644); err != nil {
+			fmt.Println("Error writing config file:", err)
+			os.Exit(1)
+		}
+		fmt.Println("Config file created at", configPath)
+		return
+	}
+
+	if err := json.Unmarshal(data, &cfg); err != nil {
+		fmt.Println("Error parsing config file, check your JSON syntax\nerror:", err)
+		os.Exit(1)
+	}
+
+	before, _ := json.Marshal(cfg)
+	mergeConfigs(&cfg, defaults)
+	after, _ := json.Marshal(cfg)
+
+	if string(before) == string(after) {
+		fmt.Println("Config is already up to date.")
+		return
+	}
+
+	cfg.Version = defaults.Version
+
+	merged, err := json.MarshalIndent(cfg, "", "    ")
+	if err != nil {
+		fmt.Println("Error marshaling config:", err)
+		os.Exit(1)
+	}
+
+	if err := os.WriteFile(configPath, append(merged, '\n'), 0644); err != nil {
+		fmt.Println("Error writing config file:", err)
+		os.Exit(1)
+	}
+
+	fmt.Println("Config updated successfully at", configPath)
 }

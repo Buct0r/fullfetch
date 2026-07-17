@@ -23,6 +23,15 @@ builds:
     goarch:
       - amd64
       - arm64
+  - env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - arm
+    goarm:
+      - "6"
+      - "7"
 
 archives:
   - formats: [tar.gz]
@@ -63,8 +72,10 @@ changelog:
       - "^test:"
 
 release:
+  mode: replace
   extra_files:
     - glob: install.sh
+    - glob: install.ps1
   footer: >-
 
     ---

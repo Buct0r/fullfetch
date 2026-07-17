@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"net"
 	"os"
@@ -58,131 +57,17 @@ func getConfigPath() string {
 }
 
 func showTitle(color string, reset string) string {
-	current, _ := user.Current()
-	hostname, _ := os.Hostname()
+	current, err := user.Current()
+	if err != nil {
+		return fmt.Sprintf("%sunknown%s", color, reset)
+	}
+	hostname, err := os.Hostname()
+	if err != nil {
+		return fmt.Sprintf("%sunknown%s", color, reset)
+	}
 	title := fmt.Sprintf("%s%s%s@%s%s%s", color, current.Username, reset, color, hostname, reset)
 	clean := current.Username + "@" + hostname
 	return title + "\n" + strings.Repeat("-", len(clean))
-}
-
-func displayArt() string {
-
-	type Config struct {
-		Art  string              `json:"art"` //da modfificare
-		Arts map[string][]string `json:"arts"`
-	}
-
-	scheme := `{
-
-    "art" : "default",
-
-    "arts": {
-        "default": [
-                "               @%%%%%%@@%                                                       ",
-                "           %@@@@#**###%%@@@@%                                                   ",
-                "         #@%#***#######%%%%%@@                                                  ",
-                "         #@*#%%%%@@@@@@@@@@%%@                                                  ",
-                "         #@#%%=-:-======+*@%%@  @@@@@@@@@@@@@@@@@@@@@@#  %@@@@                  ",
-                "         #@#%%=:.:======+*@%%@  @-.....:@:.=@@..+#..#%   %=..%                  ",
-                "         #@#%%@@@@@@@@@@@@@%%@  @-.-@@@@@:.=@@..+#..#%   %=..%                  ",
-                "         #@#%%=:.:======+*@%%@  @-....-@@:.=@@..+#..#%   %=..%                  ",
-                "         #@#%%=:.:======+*@%%@  @-.:###@@:.=@@..+#..#@@@@@=..%@@@@@             ",
-                "         #@#%%=:.:======+*@%%@  @-.-@%%@@*:....=##.......%=.......@             ",
-                "         #@#%@@@@@@@@@@@@@@%%@  @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%%#        ",
-                "         #@#%%=:.:======+*@%%@  @-.....=#.....:%......=@%....=%#..@*.-%         ",
-                "         #@#%%=:.:======+*@%%@  @-.=@@@@*..@@@@@@@-.+@@%.:%@=.=#..@*.-%         ",
-                "         #@#%%++=+******##@%%@  @-....*@*....:@@%@-.+@%%.:%@@@@#.....-%         ",
-                "         #@#%%@@@@@@@@@@@@@%%@  @-.=%%%@*..%%%@%%@-.+@%%.:%@+:+#..%+.-%         ",
-                "         #@#%%=::-======+*@%%@  @-.=@##%*.....:%%@-.+@%%+....-*#..@*.-%         ",
-                "         #@#%%+=-=+++++++*@%%@  @@@@%**#@@@@@@@@%@@@@%##@@@@@@@@@@@@@@%         ",
-                "         #@#%@%%@@@@@@@@@@@%%@                                                  ",
-                "         #@@%#*#%%%%%%%%%%%%@@                                                  ",
-                "           %@@@@@@@@@@@@@@@@%                                                   "
-                                
-        ],
-		"defaultv2": [
-                "               @%%%%%%@@%                  %s",
-                "           %@@@@#**###%%@@@@%              %s",
-                "         #@%#***#######%%%%%@@             %s",
-                "         #@*#%%%%@@@@@@@@@@%%@             %s",
-                "         #@#%%=-:-======+*@%%@             %s",
-                "         #@#%%=:.:======+*@%%@             %s",
-                "         #@#%%@@@@@@@@@@@@@%%@             %s",
-                "         #@#%%=:.:======+*@%%@             %s",
-                "         #@#%%=:.:======+*@%%@             %s",
-                "         #@#%%=:.:======+*@%%@             %s",
-                "         #@#%@@@@@@@@@@@@@@%%@             %s",
-                "         #@#%%=:.:======+*@%%@             %s",
-                "         #@#%%=:.:======+*@%%@             %s",
-                "         #@#%%++=+******##@%%@             %s",
-                "         #@#%%@@@@@@@@@@@@@%%@             %s",
-                "         #@#%%=::-======+*@%%@             %s",
-                "         #@#%%+=-=+++++++*@%%@             %s",
-                "         #@#%@%%@@@@@@@@@@@%%@             %s",
-                "         #@@%#*#%%%%%%%%%%%%@@             %s",
-                "           %@@@@@@@@@@@@@@@@%              %s"
-        ],
-        "biglogo": [
-        " FFFFFFFFFFFFFFFFFFFFFF                  lllllll lllllll    ffffffffffffffff                           tttt                             hhhhhhh",             
-        " F::::::::::::::::::::F                  l:::::l l:::::l   f::::::::::::::::f                       ttt:::t                             h:::::h",             
-        " F::::::::::::::::::::F                  l:::::l l:::::l  f::::::::::::::::::f                      t:::::t                             h:::::h ",            
-        " FF::::::FFFFFFFFF::::F                  l:::::l l:::::l  f::::::fffffff:::::f                      t:::::t                             h:::::h ",            
-        " F:::::F       FFFFFFuuuuuu    uuuuuu   l::::l  l::::l  f:::::f       ffffffeeeeeeeeeeee    ttttttt:::::ttttttt        cccccccccccccccch::::h hhhhh ",      
-        " F:::::F             u::::u    u::::u   l::::l  l::::l  f:::::f           ee::::::::::::ee  t:::::::::::::::::t      cc:::::::::::::::ch::::hh:::::hhh" ,   
-        " F::::::FFFFFFFFFF   u::::u    u::::u   l::::l  l::::l f:::::::ffffff    e::::::eeeee:::::eet:::::::::::::::::t     c:::::::::::::::::ch::::::::::::::hh " ,
-        " F:::::::::::::::F   u::::u    u::::u   l::::l  l::::l f::::::::::::f   e::::::e     e:::::etttttt:::::::tttttt    c:::::::cccccc:::::ch:::::::hhh::::::h ",
-        " F:::::::::::::::F   u::::u    u::::u   l::::l  l::::l f::::::::::::f   e:::::::eeeee::::::e      t:::::t          c::::::c     ccccccch::::::h   h::::::h",
-        " F::::::FFFFFFFFFF   u::::u    u::::u   l::::l  l::::l f:::::::ffffff   e:::::::::::::::::e       t:::::t          c:::::c             h:::::h     h:::::h",
-        " F:::::F             u::::u    u::::u   l::::l  l::::l  f:::::f         e::::::eeeeeeeeeee        t:::::t          c:::::c             h:::::h     h:::::h",
-        " F:::::F             u:::::uuuu:::::u   l::::l  l::::l  f:::::f         e:::::::e                 t:::::t    ttttttc::::::c     ccccccch:::::h     h:::::h",
-        " FF:::::::FF           u:::::::::::::::uul::::::ll::::::lf:::::::f        e::::::::e                t::::::tttt:::::tc:::::::cccccc:::::ch:::::h     h:::::h",
-        " F::::::::FF            u:::::::::::::::ul::::::ll::::::lf:::::::f         e::::::::eeeeeeee        tt::::::::::::::t c:::::::::::::::::ch:::::h     h:::::h",
-        " F::::::::FF             uu::::::::uu:::ul::::::ll::::::lf:::::::f          ee:::::::::::::e          tt:::::::::::tt  cc:::::::::::::::ch:::::h     h:::::h",
-        " FFFFFFFFFFF               uuuuuuuu  uuuullllllllllllllllfffffffff            eeeeeeeeeeeeee            ttttttttttt      cccccccccccccccchhhhhhh     hhhhhhh"
-        ],
-        "smalllogo": [
-            "FFFFFFF         lll lll  fff        tt           hh ",     
-            "FF      uu   uu lll lll ff     eee  tt      cccc hh ",     
-            "FFFF    uu   uu lll lll ffff ee   e tttt  cc     hhhhhh ", 
-            "FF      uu   uu lll lll ff   eeeee  tt    cc     hh   hh ",
-            "FF       uuuu u lll lll ff    eeeee  tttt  ccccc hh   hh"
-        ]
-                                        
-    }
-
-    
-}`
-
-	path := getConfigPath()
-	var cfg Config
-	if path == "" {
-		if err := json.Unmarshal([]byte(scheme), &cfg); err != nil {
-			return "Error loading config, check your JSON syntax\nerror:" + err.Error()
-		}
-
-		selectedArt := cfg.Arts[cfg.Art]
-		return strings.Join(selectedArt, "\n")
-
-	} else {
-
-		file, err := os.Open(path)
-		if err != nil {
-			return "Error opening config file"
-		}
-
-		defer func() {
-			if err := file.Close(); err != nil {
-				fmt.Println("Error closing config file:", err)
-			}
-		}()
-
-		if err := json.NewDecoder(file).Decode(&cfg); err != nil {
-			return "Error loading config, check your JSON syntax\nerror:" + err.Error()
-		}
-
-		selectedArt := cfg.Arts[cfg.Art]
-		return strings.Join(selectedArt, "\n")
-	}
 }
 
 func displayOs(color string, reset string) string {
@@ -191,8 +76,11 @@ func displayOs(color string, reset string) string {
 }
 
 func displayHostname(color string, reset string) string {
-	info, _ := host.Info()
-	return fmt.Sprintf("%vHostname:%s %v", color, reset, info.Hostname)
+	info, err := host.Info()
+	if err != nil {
+		return fmt.Sprintf("%sHostname:%s %v", color, reset, "unknown")
+	}
+	return fmt.Sprintf("%sHostname:%s %v", color, reset, info.Hostname)
 }
 
 func displayHost(color string, reset string) string {
@@ -204,12 +92,10 @@ func displayHost(color string, reset string) string {
 			model = strings.TrimSpace(string(data))
 		}
 	case "windows":
-		out, err := exec.Command("wmic", "computersystem", "get", "model").Output()
+		out, err := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive",
+			"-Command", "Get-CimInstance Win32_ComputerSystem | Select-Object -ExpandProperty Model").Output()
 		if err == nil {
-			lines := strings.Split(string(out), "\n")
-			if len(lines) > 1 {
-				model = strings.TrimSpace(lines[1])
-			}
+			model = strings.TrimSpace(string(out))
 		}
 	case "darwin":
 		out, err := exec.Command("sysctl", "-n", "hw.model").Output()
@@ -224,17 +110,26 @@ func displayHost(color string, reset string) string {
 }
 
 func displayProcs(color string, reset string) string {
-	info, _ := host.Info()
+	info, err := host.Info()
+	if err != nil {
+		return fmt.Sprintf("%sProcesses:%s %v", color, reset, 0)
+	}
 	return fmt.Sprintf("%sProcesses:%s %v", color, reset, info.Procs)
 }
 
 func displayKernel(color string, reset string) string {
-	info, _ := host.Info()
+	info, err := host.Info()
+	if err != nil {
+		return fmt.Sprintf("%sKernel:%s %v", color, reset, "unknown")
+	}
 	return fmt.Sprintf("%sKernel:%s %v", color, reset, info.KernelVersion)
 }
 
 func displayUptime(color string, reset string) string {
-	info, _ := host.Info()
+	info, err := host.Info()
+	if err != nil {
+		return fmt.Sprintf("%sUptime:%s %v", color, reset, 0)
+	}
 	uptime := info.Uptime
 	if uptime >= 3600 {
 		hours := uptime / 3600
@@ -259,11 +154,21 @@ func displayUptime(color string, reset string) string {
 }
 
 func displayCpu(color string, reset string) string {
-	cpuInfo, _ := cpu.Info()
-	model := strings.TrimSpace(cpuInfo[0].ModelName)
-	numCores, _ := cpu.Counts(false)
-	GHZ := float64(cpuInfo[0].Mhz) / 1000
-	return fmt.Sprintf("%sCPU:%s (%v) %v @ %.2fGHz", color, reset, numCores, model, GHZ)
+	cpuInfo, err := cpu.Info()
+	if err != nil {
+		return fmt.Sprintf("%sCPU:%s Error retrieving information", color, reset)
+	}
+	if len(cpuInfo) > 0 {
+		model := strings.TrimSpace(cpuInfo[0].ModelName)
+		numCores, err := cpu.Counts(false)
+		if err != nil {
+			return fmt.Sprintf("%sCPU:%s Error retrieving information", color, reset)
+		}
+		GHZ := float64(cpuInfo[0].Mhz) / 1000
+		return fmt.Sprintf("%sCPU:%s (%v) %v @ %.2fGHz", color, reset, numCores, model, GHZ)
+	} else {
+		return fmt.Sprintf("%sCPU:%s Error retrieving information", color, reset)
+	}
 }
 
 func displayGpu(color string, reset string) string {
@@ -290,7 +195,11 @@ func displayGpu(color string, reset string) string {
 			strings.Contains(strings.ToLower(line), "vga compatible controller") ||
 			strings.Contains(strings.ToLower(line), "3D controller") ||
 			strings.Contains(strings.ToLower(line), "radeon") ||
-			strings.Contains(strings.ToLower(line), "arc") ||
+			strings.Contains(strings.ToLower(line), "intel arc") ||
+			strings.Contains(strings.ToLower(line), "arc a") ||
+			strings.Contains(strings.ToLower(line), "intel") ||
+			strings.Contains(strings.ToLower(line), "amd") ||
+			strings.Contains(strings.ToLower(line), "ati") ||
 			strings.Contains(strings.ToLower(line), "graphics") {
 			result = append(result, fmt.Sprintf("%sGPU:%s %s", color, reset, strings.TrimSpace(line)))
 		}
@@ -299,10 +208,16 @@ func displayGpu(color string, reset string) string {
 }
 
 func displayMemory(color string, reset string) string {
-	out, _ := mem.VirtualMemory()
+	out, err := mem.VirtualMemory()
+	if err != nil {
+		return fmt.Sprintf("%sMemory:%s Error retrieving information", color, reset)
+	}
 	used := out.Used / 1e6
 	total := out.Total / 1e6
-	percent := (used * 100) / total
+	var percent uint64 = 0
+	if total > 0 {
+		percent = (used * 100) / total
+	}
 	var color2 string
 	if percent >= 50 && percent < 90 {
 		color2 = "\033[33m"
@@ -315,10 +230,16 @@ func displayMemory(color string, reset string) string {
 }
 
 func displaySwap(color string, reset string) string {
-	out, _ := mem.SwapMemory()
+	out, err := mem.SwapMemory()
+	if err != nil {
+		return fmt.Sprintf("%sSwap:%s Error retrieving information", color, reset)
+	}
 	used := out.Used / 1024 / 1024
 	total := out.Total / 1024 / 1024
-	percent := (used * 100) / total
+	var percent uint64 = 0
+	if total > 0 {
+		percent = (used * 100) / total
+	}
 	var color2 string
 	if percent >= 50 && percent < 90 {
 		color2 = "\033[33m"
@@ -333,15 +254,18 @@ func displaySwap(color string, reset string) string {
 func displayDisk(color string, reset string) string {
 	quantity, err := disk.Partitions(false)
 	if err != nil {
-		return ""
+		return fmt.Sprintf("%sDisk:%s Error retrieving information", color, reset)
 	}
 	var result []string
 	for _, part := range quantity {
 		usage, err := disk.Usage(part.Mountpoint)
 		if err != nil {
-			return ""
+			return fmt.Sprintf("%sDisk:%s Error retrieving information", color, reset)
 		}
-		percent := (usage.Used * 100) / usage.Total
+		var percent uint64 = 0
+		if usage.Total > 0 {
+			percent = (usage.Used * 100) / usage.Total
+		}
 		var color2 string
 		if percent >= 50 && percent < 90 {
 			color2 = "\033[33m"
@@ -356,14 +280,22 @@ func displayDisk(color string, reset string) string {
 }
 
 func displayNetwork(color string, reset string) string {
-	info, _ := host.Info()
+	info, err := host.Info()
+	if err != nil {
+		return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
+	}
 	ip, err := net.LookupHost(info.Hostname)
 	if err != nil {
-		return ""
+		return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
 	}
-	for _, ip := range ip {
-		if strings.Count(ip, ".") == 3 {
-			return fmt.Sprintf("%sLocal IP:%s %s", color, reset, ip)
+	for _, addr := range ip {
+		if strings.Contains(addr, ".") {
+			ip4 := addr
+			return fmt.Sprintf("%sLocal IPv4:%s %s", color, reset, ip4)
+		}
+		if strings.Contains(addr, ":") {
+			ip6 := addr
+			return fmt.Sprintf("%sLocal IPv6:%s %s", color, reset, ip6)
 		}
 	}
 	return ""
@@ -390,14 +322,17 @@ func printAnsiColors(color string, reset string) string {
 func displayBattery(color string, reset string) string {
 	batteries, err := battery.GetAll()
 	if err != nil {
-		return ""
+		return fmt.Sprintf("%sBattery:%s Error retrieving information", color, reset)
 	}
 	if len(batteries) == 0 {
-		return ""
+		return fmt.Sprintf("%sBattery:%s No batteries found", color, reset)
 	}
 	var result []string
 	for _, bat := range batteries {
-		percent := int(bat.Current / bat.Full * 100)
+		percent := 0
+		if bat.Full > 0 {
+			percent = int(bat.Current / bat.Full * 100)
+		}
 		var color2 string
 		if percent <= 50 && percent > 20 {
 			color2 = "\033[33m"
@@ -420,7 +355,10 @@ func displayLocale(color string, reset string) string {
 }
 
 func displayBootTime(color string, reset string) string {
-	info, _ := host.Info()
+	info, err := host.Info()
+	if err != nil {
+		return fmt.Sprintf("%sBoot time:%s Error retrieving information", color, reset)
+	}
 	t := time.Unix(int64(info.BootTime), 0)
 	return fmt.Sprintf("%sBoot time:%s %v", color, reset, t)
 }
@@ -535,7 +473,7 @@ func countMacports() int {
 }
 
 func displayPackages(color string, reset string) string {
-	home, _ := os.UserHomeDir() //TODO: Add os detection and distro for differentpackage managers
+	home, _ := os.UserHomeDir()
 
 	var queries []pkgQuery
 	switch runtime.GOOS {
@@ -597,7 +535,7 @@ func displayPackages(color string, reset string) string {
 	if len(managers) == 0 {
 		return ""
 	}
-	return color + "Packages: " + strings.Join(managers, ", ") + reset
+	return fmt.Sprintf("%sPackages: %s (Total: %d)", color, strings.Join(managers, ", "), totalCount) + reset
 }
 
 func displayMB(color string, reset string) string {
@@ -606,17 +544,19 @@ func displayMB(color string, reset string) string {
 	case "linux":
 		data, err := os.ReadFile("/sys/devices/virtual/dmi/id/board_vendor")
 		if err != nil {
-			return ""
+			return fmt.Sprintf("%sMotherboard:%s %s", color, reset, "Unknown")
 		}
 		data2, err2 := os.ReadFile("/sys/devices/virtual/dmi/id/board_name")
 		if err2 != nil {
-			return ""
+			return fmt.Sprintf("%sMotherboard:%s %s", color, reset, "Unknown")
 		}
 		return fmt.Sprintf("%sMotherboard:%s %s %s", color, reset, strings.TrimSpace(string(data)), strings.TrimSpace(string(data2)))
 	case "darwin":
 		out, err := exec.Command("sysctl", "-n", "hw.model").Output()
 		if err == nil {
 			return fmt.Sprintf("%sMotherboard:%s %s", color, reset, strings.TrimSpace(string(out)))
+		} else {
+			return fmt.Sprintf("%sMotherboard:%s %s", color, reset, "Unknown")
 		}
 	case "windows":
 		manufacturer, err := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", "Get-CimInstance Win32_BaseBoard | Select-Object -ExpandProperty  Manufacturer").Output()
@@ -638,13 +578,24 @@ func displayRamModel(color string, reset string) string {
 		out, err := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
 			"Get-CimInstance Win32_PhysicalMemory | ForEach-Object { \"$($_.Manufacturer) $($_.PartNumber) $($_.Speed)MHz $($_.Capacity / 1GB)GB\" }").Output()
 		if err != nil {
-			return ""
+			return fmt.Sprintf("%sRAM specs:%s %s", color, reset, "Unknown")
 		}
 		lines := strings.Split(strings.TrimSpace(string(out)), "\n")
 		var result []string
-		for i, line := range lines {
-			if strings.TrimSpace(line) != "" && i > 0 {
-				result = append(result, fmt.Sprintf("%sRAM specs:%s %s", color, reset, strings.TrimSpace(line)))
+		ramMap := make(map[string]int)
+
+		for _, line := range lines {
+			trimmed := strings.TrimSpace(line)
+			if trimmed != "" {
+				ramMap[trimmed]++
+			}
+		}
+
+		for ramSpec, count := range ramMap {
+			if count > 1 {
+				result = append(result, fmt.Sprintf("%sRAM specs:%s %s x%d", color, reset, ramSpec, count))
+			} else {
+				result = append(result, fmt.Sprintf("%sRAM specs:%s %s", color, reset, ramSpec))
 			}
 		}
 		return strings.Join(result, "\n")
@@ -652,14 +603,14 @@ func displayRamModel(color string, reset string) string {
 	case "linux":
 		out, err := exec.Command("sh", "-c", "dmidecode -t memory 2>/dev/null | grep 'Part Number\\|Manufacturer\\|Speed'").Output()
 		if err != nil {
-			return ""
+			return fmt.Sprintf("%sRAM specs:%s %s", color, reset, "Unknown")
 		}
 		return fmt.Sprintf("%sRAM specs:%s %s", color, reset, strings.TrimSpace(string(out)))
 
 	case "darwin":
 		out, err := exec.Command("system_profiler", "SPMemoryDataType").Output()
 		if err != nil {
-			return ""
+			return fmt.Sprintf("%sRAM specs:%s %s", color, reset, "Unknown")
 		}
 		lines := strings.Split(string(out), "\n")
 		var result []string
@@ -670,7 +621,7 @@ func displayRamModel(color string, reset string) string {
 		}
 		return strings.Join(result, "\n")
 	}
-	return ""
+	return fmt.Sprintf("%sRAM specs:%s %s", color, reset, "Unknown")
 }
 
 func renderSide(art, info []string) {
@@ -710,10 +661,18 @@ func ansiStripLen(s string) int {
 	n := 0
 	for i := 0; i < len(s); i++ {
 		if s[i] == '\033' {
-			for i < len(s) && s[i] != 'm' {
+			maxScan := i + 32
+			for i < len(s) && s[i] != 'm' && i < maxScan {
 				i++
 			}
 			continue
+		}
+		if s[i] >= 0x80 {
+			i++ // skip continuation bytes in UTF-8
+			for i < len(s) && s[i]&0xC0 == 0x80 {
+				i++
+			}
+			i--
 		}
 		n++
 	}
@@ -1279,7 +1238,10 @@ var distroArtColors = map[string][]string{
 }
 
 func getDistro() []string {
-	info, _ := host.Info()
+	info, err := host.Info()
+	if err != nil {
+		return []string{"Error retrieving distro information"}
+	}
 	platform := strings.ToLower(info.Platform)
 
 	var raw []string

@@ -19,7 +19,11 @@ func countWinget() int {
 		if err != nil {
 			continue
 		}
-		names, _ := k.ReadSubKeyNames(0)
+		names, err := k.ReadSubKeyNames(0)
+		if err != nil {
+			k.Close()
+			continue
+		}
 		k.Close()
 		for _, name := range names {
 			sub, err := registry.OpenKey(registry.LOCAL_MACHINE, path+`\`+name, registry.QUERY_VALUE)
@@ -27,6 +31,10 @@ func countWinget() int {
 				continue
 			}
 			displayName, _, err := sub.GetStringValue("DisplayName")
+			if err != nil {
+				sub.Close()
+				continue
+			}
 			sub.Close()
 			if displayName != "" {
 				count++
@@ -37,7 +45,11 @@ func countWinget() int {
 }
 
 func countChoco() int {
-	entries, err := os.ReadDir(os.Getenv("ProgramData") + "\\chocolatey\\lib\\")
+	progData := os.Getenv("ProgramData")
+	if progData == "" {
+		return 0
+	}
+	entries, err := os.ReadDir(progData + "\\chocolatey\\lib\\")
 	if err != nil {
 		return 0
 	}
@@ -45,7 +57,11 @@ func countChoco() int {
 }
 
 func countScoop() int {
-	entries, err := os.ReadDir(os.Getenv("USERPROFILE") + "\\scoop\\apps\\")
+	userProfile := os.Getenv("USERPROFILE")
+	if userProfile == "" {
+		return 0
+	}
+	entries, err := os.ReadDir(userProfile + "\\scoop\\apps\\")
 	if err != nil {
 		return 0
 	}

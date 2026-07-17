@@ -20,17 +20,95 @@ type Config struct {
 	AutoArt bool                         `json:"auto_art"`
 }
 
-func loadConfig(scheme string) {
+func mergeConfigs(user *Config, defaults Config) {
+	if user.Schemes == nil {
+		user.Schemes = make(map[string]map[string]bool)
+	}
+	for k, v := range defaults.Schemes {
+		if _, ok := user.Schemes[k]; !ok {
+			user.Schemes[k] = v
+		} else {
+			for innerK, innerV := range v {
+				if _, ok := user.Schemes[k][innerK]; !ok {
+					user.Schemes[k][innerK] = innerV
+				}
+			}
+		}
+	}
+
+	if user.Orders == nil {
+		user.Orders = make(map[string][]string)
+	}
+	for k, v := range defaults.Orders {
+		if _, ok := user.Orders[k]; !ok {
+			user.Orders[k] = v
+		} else {
+			existing := make(map[string]bool)
+			for _, item := range user.Orders[k] {
+				existing[item] = true
+			}
+			for _, item := range v {
+				if !existing[item] {
+					user.Orders[k] = append(user.Orders[k], item)
+				}
+			}
+		}
+	}
+
+	if user.Colors == nil {
+		user.Colors = make(map[string]map[string]string)
+	}
+	for k, v := range defaults.Colors {
+		if _, ok := user.Colors[k]; !ok {
+			user.Colors[k] = v
+		} else {
+			for innerK, innerV := range v {
+				if _, ok := user.Colors[k][innerK]; !ok {
+					user.Colors[k][innerK] = innerV
+				}
+			}
+		}
+	}
+
+	if user.Arts == nil {
+		user.Arts = make(map[string][]string)
+	}
+	for k, v := range defaults.Arts {
+		if _, ok := user.Arts[k]; !ok {
+			user.Arts[k] = v
+		}
+	}
+
+	if user.Scheme == "" {
+		user.Scheme = defaults.Scheme
+	}
+	if user.Order == "" {
+		user.Order = defaults.Order
+	}
+	if user.Color == "" {
+		user.Color = defaults.Color
+	}
+	if user.Art == "" {
+		user.Art = defaults.Art
+	}
+	if user.Version == "" {
+		user.Version = defaults.Version
+	}
+}
+
+func loadConfig(scheme string) error {
 	path := getConfigPath()
 	var cfg Config
 	if path == "" {
 		if err := json.Unmarshal([]byte(scheme), &cfg); err != nil {
 			fmt.Println("Error loading config, check your JSON syntax\nerror:", err)
+			return err
 		}
 	} else {
 		file, err := os.Open(path)
 		if err != nil {
 			fmt.Println("Error opening config file") //or using default config
+			return err
 		}
 
 		defer func() {
@@ -41,13 +119,19 @@ func loadConfig(scheme string) {
 
 		if err := json.NewDecoder(file).Decode(&cfg); err != nil {
 			fmt.Println("Error loading config, check your JSON syntax\nerror:", err)
+			return err
+		}
+
+		var defaults Config
+		if err := json.Unmarshal([]byte(scheme), &defaults); err == nil {
+			mergeConfigs(&cfg, defaults)
 		}
 	}
 
 	selectedScheme := cfg.Schemes[cfg.Scheme]
 
 	actions := map[string]func(string, string) string{
-		"art":          func(color string, reset string) string { return displayArt() },
+		"art":          func(color string, reset string) string { return "" },
 		"title":        showTitle,
 		"os":           displayOs,
 		"hostname":     displayHostname,
@@ -190,4 +274,5 @@ func loadConfig(scheme string) {
 			}
 		}
 	}
+	return nil
 }

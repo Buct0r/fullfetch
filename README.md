@@ -32,6 +32,13 @@ fullfetch displays the selected properties side-by-side with an auto-detected di
 # Installation
 
 ## Windows
+### PowerShell install (Recommended)
+Open PowerShell and run:
+```powershell
+irm https://github.com/Buct0r/fullfetch/releases/latest/download/install.ps1 | iex
+```
+This downloads the latest release, verifies the checksum, installs to `%LOCALAPPDATA%\fullfetch`, adds it to your PATH, and automatically migrates your config with the latest features if one already exists.
+
 ### Pre-Built installer
 Go to the [release page](https://github.com/Buct0r/fullfetch/releases) and download the <code>fullfetch_installer_(your_arch).exe</code>.
 
@@ -71,6 +78,34 @@ brew tap Buct0r/fullfetch
 brew install fullfetch
 ```
 
+### NixOS / Nix
+Install directly from the GitHub flake:
+```bash
+nix profile install github:Buct0r/fullfetch
+```
+Or run without installing:
+```bash
+nix run github:Buct0r/fullfetch
+```
+
+To use fullfetch in your NixOS system configuration, add the flake as an input and include the package:
+```nix
+{
+  inputs.fullfetch.url = "github:Buct0r/fullfetch";
+
+  outputs = { self, nixpkgs, fullfetch, ... }: {
+    nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      modules = [
+        {
+          environment.systemPackages = [ fullfetch.packages.x86_64-linux.default ];
+        }
+      ];
+    };
+  };
+}
+```
+
 ### Portable (any Linux)
 Download the `fullfetch_Linux_<arch>.tar.gz` from the [release page](https://github.com/Buct0r/fullfetch/releases), extract and place the binary in your `PATH`.
 
@@ -99,6 +134,15 @@ Just type:
 go install github.com/Buct0r/fullfetch@latest
 ```
 
+# Self-update
+You can check for a newer release and update fullfetch directly from the app with:
+
+```bash
+fullfetch -update
+```
+
+This command checks GitHub for the latest available version and, when a newer release is found, helps install it.
+
 # Building
 
 Requirements:
@@ -123,6 +167,18 @@ fullfetch -gen
 ```  
 
 This will generate a <code>config.json</code> file in the system config directory.
+
+### Updating config after a new release
+When fullfetch adds new features (new display fields, new color schemes, etc.), your existing config file may be missing those entries. fullfetch handles this in two ways:
+
+1. **Runtime resilience** — Missing fields are automatically filled with default values when you run fullfetch, so new features work immediately after updating the binary.
+2. **Explicit migration** — To update your config file on disk with the latest defaults (preserving your customizations), run:
+```bash
+fullfetch -migrate
+```
+This adds any missing schemes, orders, color schemes, and art entries from the embedded defaults into your config file without overwriting your existing choices.
+
+If you installed via the Linux/macOS install script or the PowerShell install script, config migration is triggered automatically after updating.
 
 In the config you can set:
 

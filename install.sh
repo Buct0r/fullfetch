@@ -24,7 +24,9 @@ ARCH=$(uname -m)
 
 case "${ARCH}" in
     x86_64|amd64) ARCH="x86_64" ;;
-    aarch64|arm64) ARCH="arm64" ;;
+    aarch64|arm64|armv8l) ARCH="arm64" ;;
+    armv6l) ARCH="armv6" ;;
+    armv7l) ARCH="armv7" ;;
     *) die "Unsupported architecture: ${ARCH}" ;;
 esac
 
@@ -87,4 +89,23 @@ fi
 chmod +x "${INSTALL_DIR}/${BINARY}"
 
 ok "${BINARY} ${VERSION} installed to ${INSTALL_DIR}/${BINARY}"
-info "Run \`${BINARY} -gen\` to generate a user config file"
+
+# --- Config migration ---
+CONFIG_FOUND=false
+for p in "${HOME}/.config/fullfetch/config.json" "${INSTALL_DIR}/config.json" "$(pwd)/config.json"; do
+    if [ -f "$p" ]; then
+        CONFIG_FOUND=true
+        break
+    fi
+done
+
+if $CONFIG_FOUND; then
+    info "Updating config with latest features..."
+    if "${INSTALL_DIR}/${BINARY}" -migrate 2>/dev/null; then
+        ok "Config updated"
+    else
+        info "Run \`${BINARY} -migrate\` manually to update your config"
+    fi
+else
+    info "Run \`${BINARY} -gen\` to generate a user config file"
+fi

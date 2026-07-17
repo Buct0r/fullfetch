@@ -54,6 +54,14 @@ jobs:
           - os: ubuntu-latest
             goos: linux
             goarch: arm64
+          - os: ubuntu-latest
+            goos: linux
+            goarch: arm
+            goarm: "6"
+          - os: ubuntu-latest
+            goos: linux
+            goarch: arm
+            goarm: "7"
           - os: windows-latest
             goos: windows
             goarch: amd64
@@ -80,10 +88,11 @@ jobs:
         env:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
+          GOARM: ${{ matrix.goarm }}
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: fullfetch-${{ matrix.goos }}-${{ matrix.goarch }}
+          name: fullfetch-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.goarm && 'v' || '' }}${{ matrix.goarm }}
           path: fullfetch${{ matrix.goos == 'windows' && '.exe' || '' }}
           retention-days: 5
