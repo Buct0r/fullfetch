@@ -46,7 +46,7 @@ archives:
 nfpms:
   - id: packages
     package_name: fullfetch
-    file_name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Arch }}"
+    file_name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Arch }}{{ if .Arm }}v{{ .Arm }}{{ end }}"
     description: A neofetch/fastfetch-inspired CLI system info tool
     homepage: https://github.com/Buct0r/fullfetch
     maintainer: Buct0r <bucktor@proton.me>
