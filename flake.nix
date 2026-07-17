@@ -28,9 +28,7 @@
             version = "3.1.0";
             src = self;
 
-            vendorHash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
-
-            CGO_ENABLED = 0;
+            vendorHash = "sha256-AD1mKyl4bJZUubcxBIjvVoT5AYL+pskKxBYwdTScqjQ=";
 
             ldflags = [
               "-s"
