@@ -23,11 +23,6 @@ builds:
     goarch:
       - amd64
       - arm64
-  - env:
-      - CGO_ENABLED=0
-    goos:
-      - linux
-    goarch:
       - arm
     goarm:
       - "6"
