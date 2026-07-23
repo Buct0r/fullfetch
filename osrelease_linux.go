@@ -15,7 +15,7 @@ func getOsReleaseID() string {
 		fmt.Println("error: failed to retrieve distro ID")
 		return ""
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	scanner := bufio.NewScanner(f)
 	for scanner.Scan() {
