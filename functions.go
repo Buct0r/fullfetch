@@ -131,7 +131,7 @@ func displayUptime(color string, reset string) string {
 		return fmt.Sprintf("%sUptime:%s %v", color, reset, 0)
 	}
 	uptime := info.Uptime
-	if uptime >= 3600 {
+	if uptime >= 3600 && uptime > 0 {
 		hours := uptime / 3600
 		minutes := (uptime % 3600) / 60
 		days := hours / 24
@@ -535,7 +535,7 @@ func displayPackages(color string, reset string) string {
 	if len(managers) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("%sPackages: %s (Total: %d)", color, strings.Join(managers, ", "), totalCount) + reset
+	return fmt.Sprintf("%sPackages:%s %s (Total: %d)", color, reset, strings.Join(managers, ", "), totalCount)
 }
 
 func displayMB(color string, reset string) string {
@@ -972,7 +972,7 @@ var distroLogos = map[string][]string{
 		"         ``-OOOOooooooooooOOOO-´´",
 		"             ```-=:OOOO:=-´´´",
 	},
-	"mxlinux": {
+	"mx": {
 		"$3MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMNMMMMMMMMM",
 		"$3MMMMMMMMMMNs..yMMMMMMMMMMMMMm: +NMMMMMMM",
 		"$3MMMMMMMMMN+    :mMMMMMMMMMNo` -dMMMMMMMM",
@@ -1224,7 +1224,7 @@ var distroArtColors = map[string][]string{
 	"linux":       {"\033[37m", "\033[90m", "\033[33m"},                                     // white, bright black, yellow
 	"linuxmint":   {"\033[32m", "\033[37m"},                                                 // green, white
 	"manjaro":     {"\033[32m"},                                                             // green
-	"mxlinux":     {"\033[34m", "\033[36m", "\033[37m"},                                     // blue, cyan, white
+	"mx":          {"\033[34m", "\033[36m", "\033[37m"},                                     // blue, cyan, white
 	"nixos":       {"\033[34m", "\033[36m", "\033[34m", "\033[36m", "\033[34m", "\033[36m"}, // blue, cyan, blue, cyan, blue, cyan
 	"opensuse":    {"\033[32m", "\033[37m"},                                                 // green, white
 	"pop_os":      {"\033[37m", "\033[36m"},                                                 // white, cyan
@@ -1237,12 +1237,30 @@ var distroArtColors = map[string][]string{
 	"zorin":       {"\033[34m"},                                                             // blue
 }
 
-func getDistro() []string {
+func getDistroPlatform() string {
 	info, err := host.Info()
 	if err != nil {
-		return []string{"Error retrieving distro information"}
+		return ""
 	}
 	platform := strings.ToLower(info.Platform)
+
+	if osID := getOsReleaseID(); osID != "" {
+		if _, ok := distroLogos[osID]; ok {
+			platform = osID
+		} else if platform == "debian" || platform == "linux" {
+			platform = osID
+		}
+	}
+
+	if strings.Contains(platform, "windows") {
+		platform = "windows"
+	}
+
+	return platform
+}
+
+func getDistro() []string {
+	platform := getDistroPlatform()
 
 	var raw []string
 	if logo, ok := distroLogos[platform]; ok {

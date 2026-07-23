@@ -212,6 +212,14 @@ func loadConfig(scheme string) error {
 	selectedOrder := cfg.Orders[cfg.Order]
 
 	selectedColors := cfg.Colors[cfg.Color]
+	if cfg.AutoArt {
+		if platform := getDistroPlatform(); platform != "" {
+			if _, ok := cfg.Colors[platform]; ok {
+				cfg.Color = platform
+				selectedColors = cfg.Colors[platform]
+			}
+		}
+	}
 
 	var artLines []string
 	var infoLines []string
