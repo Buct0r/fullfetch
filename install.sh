@@ -18,6 +18,29 @@ info()  { printf "%b%s%b\\n" "${BLUE}" "$*" "${NC}"; }
 ok()    { printf "%b%s%b\\n" "${GREEN}" "$*" "${NC}"; }
 die()   { printf "%b%s%b\\n" "${RED}" "$*" "${NC}" >&2; exit 1; }
 
+download_to() {
+    _url="$1"
+    _output="$2"
+    if command -v curl >/dev/null 2>&1; then
+        curl -sfL "${_url}" -o "${_output}"
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q -O "${_output}" "${_url}"
+    else
+        die "curl or wget is required"
+    fi
+}
+
+download_stdout() {
+    _url="$1"
+    if command -v curl >/dev/null 2>&1; then
+        curl -sfL "${_url}"
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q -O - "${_url}"
+    else
+        die "curl or wget is required"
+    fi
+}
+
 # --- OS / arch detection ---
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
 ARCH=$(uname -m)
@@ -38,9 +61,28 @@ esac
 
 info "Detected: ${OS_TITLE} ${ARCH}"
 
+# --- Privilege detection ---
+if [ "$(id -u)" -eq 0 ]; then
+    PRIV=""
+elif command -v sudo >/dev/null 2>&1; then
+    PRIV="sudo"
+elif command -v doas >/dev/null 2>&1; then
+    PRIV="doas"
+else
+    die "Cannot install to ${INSTALL_DIR}: run as root or install sudo/doas (Alpine: apk add sudo)"
+fi
+
+run_privileged() {
+    if [ -n "${PRIV}" ]; then
+        "${PRIV}" "$@"
+    else
+        "$@"
+    fi
+}
+
 # --- Fetch latest release ---
 info "Fetching latest release info..."
-TAG="$(curl -sfL "https://api.github.com/repos/${REPO}/releases/latest" | grep '"tag_name":' | sed 's/.*"tag_name": "\(.*\)",.*/\1/')"
+TAG="$(download_stdout "https://api.github.com/repos/${REPO}/releases/latest" | grep '"tag_name":' | sed 's/.*"tag_name": "\(.*\)",.*/\1/')"
 [ -z "${TAG}" ] && die "Could not determine latest release tag"
 
 VERSION="${TAG#v}"
@@ -55,10 +97,10 @@ TMPDIR="$(mktemp -d)" || die "Failed to create temp directory"
 trap 'rm -rf "${TMPDIR}"' EXIT
 
 info "Downloading ${TARBALL}..."
-curl -sfL "${URL}" -o "${TMPDIR}/${TARBALL}"
+download_to "${URL}" "${TMPDIR}/${TARBALL}"
 
 info "Verifying checksum..."
-curl -sfL "${CHECKSUMS_URL}" -o "${TMPDIR}/checksums.txt"
+download_to "${CHECKSUMS_URL}" "${TMPDIR}/checksums.txt"
 EXPECTED="$(grep "${TARBALL}" "${TMPDIR}/checksums.txt" | awk '{print $1}')"
 [ -z "${EXPECTED}" ] && die "Checksum not found for ${TARBALL}"
 
@@ -81,12 +123,8 @@ BIN_PATH="$(find "${TMPDIR}" -name "${BINARY}" -type f | head -1)"
 
 # --- Install ---
 info "Installing to ${INSTALL_DIR}..."
-if [ "$(id -u)" -eq 0 ]; then
-    mv "${BIN_PATH}" "${INSTALL_DIR}/${BINARY}"
-else
-    sudo mv "${BIN_PATH}" "${INSTALL_DIR}/${BINARY}"
-fi
-chmod +x "${INSTALL_DIR}/${BINARY}"
+chmod +x "${BIN_PATH}"
+run_privileged mv "${BIN_PATH}" "${INSTALL_DIR}/${BINARY}"
 
 ok "${BINARY} ${VERSION} installed to ${INSTALL_DIR}/${BINARY}"
 
