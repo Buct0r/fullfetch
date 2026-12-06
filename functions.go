@@ -37,7 +37,7 @@ func getConfigPath() string {
 	if runtime.GOOS == "windows" {
 		appdata := os.Getenv("APPDATA")
 		if appdata != "" {
-			configPath := filepath.Join(appdata, "fullfetch", "config.json") //Gets config folder for different OS
+			configPath := filepath.Join(appdata, "fullfetch", "config.json") // Gets config folder for different OS
 			if _, err := os.Stat(configPath); err == nil {
 				return configPath
 			}
@@ -178,32 +178,37 @@ func displayGpu(color string, reset string) string {
 	case "windows":
 		cmd = exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", psCommand)
 	case "linux":
-		cmd = exec.Command("lspci")
+		cmd = exec.Command("sh", "-c", `lspci | grep ' VGA ' | cut -d' ' -f1 | xargs -I{} lspci -s {}`)
+		//cmd = exec.Command("lspci")
 	case "darwin":
 		cmd = exec.Command("system_profiler", "SPDisplaysDataType")
 	default:
 		return ""
 	}
-	out, err := cmd.Output()
+	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return ""
 	}
-	lines := strings.Split(string(out), "\n")
+	//line := strings.Split(string(out), "\n")
 	var result []string
-	for _, line := range lines {
-		if strings.Contains(strings.ToLower(line), "nvidia") ||
-			strings.Contains(strings.ToLower(line), "vga compatible controller") ||
-			strings.Contains(strings.ToLower(line), "3D controller") ||
-			strings.Contains(strings.ToLower(line), "radeon") ||
-			strings.Contains(strings.ToLower(line), "intel arc") ||
-			strings.Contains(strings.ToLower(line), "arc a") ||
-			strings.Contains(strings.ToLower(line), "intel") ||
-			strings.Contains(strings.ToLower(line), "amd") ||
-			strings.Contains(strings.ToLower(line), "ati") ||
-			strings.Contains(strings.ToLower(line), "graphics") {
-			result = append(result, fmt.Sprintf("%sGPU:%s %s", color, reset, strings.TrimSpace(line)))
+	/*
+		for _, line := range lines {
+			if strings.Contains(strings.ToLower(line), "nvidia") ||
+				strings.Contains(strings.ToLower(line), "vga compatible controller") ||
+				strings.Contains(strings.ToLower(line), "3D controller") ||
+				strings.Contains(strings.ToLower(line), "radeon") ||
+				strings.Contains(strings.ToLower(line), "intel arc") ||
+				strings.Contains(strings.ToLower(line), "arc a") ||
+				strings.Contains(strings.ToLower(line), "intel") ||
+				strings.Contains(strings.ToLower(line), "amd") ||
+				strings.Contains(strings.ToLower(line), "ati") ||
+				strings.Contains(strings.ToLower(line), "graphics") {
+				result = append(result, fmt.Sprintf("%sGPU:%s %s", color, reset, strings.TrimSpace(line)))
+			}
+
 		}
-	}
+	*/
+	result = append(result, fmt.Sprintf("%sGPU:%s %s", color, reset, strings.Split(string(out), "\n")))
 	return strings.Join(result, "\n")
 }
 
@@ -539,7 +544,6 @@ func displayPackages(color string, reset string) string {
 }
 
 func displayMB(color string, reset string) string {
-
 	switch runtime.GOOS {
 	case "linux":
 		data, err := os.ReadFile("/sys/devices/virtual/dmi/id/board_vendor")
