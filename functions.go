@@ -208,8 +208,14 @@ func displayGpu(color string, reset string) string {
 
 		}
 	*/
-	result = append(result, fmt.Sprintf("%sGPU:%s %s", color, reset, strings.Split(string(out), "\n")))
-	return strings.Join(result, "\n")
+	//[00:02.0 VGA compatible controller: Intel Corporation WhiskeyLake-U GT2 [UHD Graphics 620] (rev 02) ]
+
+	line := string(out)
+	line = line[:0] + line[7:]
+	line = strings.Replace(line, "VGA compatible controller:", "", 1)
+	line = strings.TrimSpace(line)
+	result = append(result, fmt.Sprintf("%sGPU:%s %s", color, reset, strings.Replace(line, "\n", "", 1)))
+	return strings.Join(result, "")
 }
 
 func displayMemory(color string, reset string) string {
@@ -285,24 +291,36 @@ func displayDisk(color string, reset string) string {
 }
 
 func displayNetwork(color string, reset string) string {
-	info, err := host.Info()
-	if err != nil {
-		return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
-	}
-	ip, err := net.LookupHost(info.Hostname)
-	if err != nil {
-		return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
-	}
-	for _, addr := range ip {
-		if strings.Contains(addr, ".") {
-			ip4 := addr
-			return fmt.Sprintf("%sLocal IPv4:%s %s", color, reset, ip4)
+	if runtime.GOOS == "windows" {
+
+		info, err := host.Info()
+		if err != nil {
+			return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
 		}
-		if strings.Contains(addr, ":") {
-			ip6 := addr
-			return fmt.Sprintf("%sLocal IPv6:%s %s", color, reset, ip6)
+		ip, err := net.LookupHost(info.Hostname)
+		if err != nil {
+			return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
+		}
+		for _, addr := range ip {
+			if strings.Contains(addr, ".") {
+				ip4 := addr
+				return fmt.Sprintf("%sLocal IPv4:%s %s", color, reset, ip4)
+			}
+			if strings.Contains(addr, ":") {
+				ip6 := addr
+				return fmt.Sprintf("%sLocal IPv6:%s %s", color, reset, ip6)
+			}
+		}
+	} else {
+		var cmd *exec.Cmd
+		cmd = exec.Command("ip", "a")
+
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
 		}
 	}
+
 	return ""
 }
 
