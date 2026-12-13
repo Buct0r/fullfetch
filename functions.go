@@ -291,27 +291,27 @@ func displayDisk(color string, reset string) string {
 }
 
 func displayNetwork(color string, reset string) string {
-	if runtime.GOOS == "windows" {
+	// if runtime.GOOS == "windows" {
 
-		info, err := host.Info()
-		if err != nil {
-			return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
+	info, err := host.Info()
+	if err != nil {
+		return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
+	}
+	ip, err := net.LookupHost(info.Hostname)
+	if err != nil {
+		return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
+	}
+	for _, addr := range ip {
+		if strings.Contains(addr, ".") {
+			ip4 := addr
+			return fmt.Sprintf("%sLocal IPv4:%s %s", color, reset, ip4)
 		}
-		ip, err := net.LookupHost(info.Hostname)
-		if err != nil {
-			return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
+		if strings.Contains(addr, ":") {
+			ip6 := addr
+			return fmt.Sprintf("%sLocal IPv6:%s %s", color, reset, ip6)
 		}
-		for _, addr := range ip {
-			if strings.Contains(addr, ".") {
-				ip4 := addr
-				return fmt.Sprintf("%sLocal IPv4:%s %s", color, reset, ip4)
-			}
-			if strings.Contains(addr, ":") {
-				ip6 := addr
-				return fmt.Sprintf("%sLocal IPv6:%s %s", color, reset, ip6)
-			}
-		}
-	} else {
+	}
+	/*} else {
 		var cmd *exec.Cmd
 		cmd = exec.Command("ip", "a")
 
@@ -319,7 +319,10 @@ func displayNetwork(color string, reset string) string {
 		if err != nil {
 			return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
 		}
-	}
+
+
+
+	}*/
 
 	return ""
 }
