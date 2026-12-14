@@ -291,27 +291,27 @@ func displayDisk(color string, reset string) string {
 }
 
 func displayNetwork(color string, reset string) string {
-	// if runtime.GOOS == "windows" {
+	if runtime.GOOS == "windows" {
 
-	info, err := host.Info()
-	if err != nil {
-		return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
-	}
-	ip, err := net.LookupHost(info.Hostname)
-	if err != nil {
-		return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
-	}
-	for _, addr := range ip {
-		if strings.Contains(addr, ".") {
-			ip4 := addr
-			return fmt.Sprintf("%sLocal IPv4:%s %s", color, reset, ip4)
+		info, err := host.Info()
+		if err != nil {
+			return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
 		}
-		if strings.Contains(addr, ":") {
-			ip6 := addr
-			return fmt.Sprintf("%sLocal IPv6:%s %s", color, reset, ip6)
+		ip, err := net.LookupHost(info.Hostname)
+		if err != nil {
+			return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
 		}
-	}
-	/*} else {
+		for _, addr := range ip {
+			if strings.Contains(addr, ".") {
+				ip4 := addr
+				return fmt.Sprintf("%sLocal IPv4:%s %s", color, reset, ip4)
+			}
+			if strings.Contains(addr, ":") {
+				ip6 := addr
+				return fmt.Sprintf("%sLocal IPv6:%s %s", color, reset, ip6)
+			}
+		}
+	} else {
 		var cmd *exec.Cmd
 		cmd = exec.Command("ip", "a")
 
@@ -320,11 +320,33 @@ func displayNetwork(color string, reset string) string {
 			return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
 		}
 
+		lines := strings.Split(string(out), "\n")
 
+		var result []string
 
-	}*/
-
-	return ""
+		for _, line := range lines {
+			if strings.Contains(line, "inet ") && !strings.Contains(line, "127.0.0.1") {
+				parts := strings.Split(line, " ")
+				if len(parts) > 1 {
+					result = append(result, fmt.Sprintf("%sLocal IP:%s %s", color, reset, parts[1]))
+				}
+			}
+			if strings.Contains(line, "inet6 ") && !strings.Contains(line, "::1") {
+				parts := strings.Split(line, " ")
+				if len(parts) > 1 {
+					result = append(result, fmt.Sprintf("%sLocal IP:%s %s", color, reset, parts[1]))
+				}
+			}
+			if strings.Contains(line, "link/ether") {
+				parts := strings.Split(line, " ")
+				if len(parts) > 1 {
+					result = append(result, fmt.Sprintf("%sMAC:%s %s", color, reset, parts[1]))
+				}
+			}
+		}
+		return strings.Join(result, "\n")
+	}
+	return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
 }
 
 func credits(color string, reset string) string {

@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-const version = "3.2.0" //updated on date 17/07/26
+const version = "3.2.2" //updated on date 14/12/26
 func main() {
 	var showVersion bool
 	var generate bool
@@ -38,7 +38,7 @@ func main() {
 
 	path := getConfigPath()
 	text := `{
-    "version" : "3.2.0",
+    "version" : "3.2.2",
     
    "scheme": "all",
     
