@@ -173,49 +173,57 @@ func displayCpu(color string, reset string) string {
 
 func displayGpu(color string, reset string) string {
 	var cmd *exec.Cmd
-	psCommand := "Get-CimInstance Win32_VideoController | Select-Object Name"
+
 	switch runtime.GOOS {
 	case "windows":
+		psCommand := "Get-CimInstance Win32_VideoController | Where-Object Name | Select-Object -ExpandProperty Name"
 		cmd = exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", psCommand)
 	case "linux":
-		cmd = exec.Command("sh", "-c", `lspci | grep ' VGA ' | cut -d' ' -f1 | xargs -I{} lspci -s {}`)
-		//cmd = exec.Command("lspci")
+		cmd = exec.Command("sh", "-c", `lspci 2>/dev/null | grep -E ' (VGA compatible controller|3D controller|Display controller): '`)
 	case "darwin":
 		cmd = exec.Command("system_profiler", "SPDisplaysDataType")
 	default:
 		return ""
 	}
+
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return ""
 	}
-	//line := strings.Split(string(out), "\n")
-	var result []string
-	/*
-		for _, line := range lines {
-			if strings.Contains(strings.ToLower(line), "nvidia") ||
-				strings.Contains(strings.ToLower(line), "vga compatible controller") ||
-				strings.Contains(strings.ToLower(line), "3D controller") ||
-				strings.Contains(strings.ToLower(line), "radeon") ||
-				strings.Contains(strings.ToLower(line), "intel arc") ||
-				strings.Contains(strings.ToLower(line), "arc a") ||
-				strings.Contains(strings.ToLower(line), "intel") ||
-				strings.Contains(strings.ToLower(line), "amd") ||
-				strings.Contains(strings.ToLower(line), "ati") ||
-				strings.Contains(strings.ToLower(line), "graphics") {
-				result = append(result, fmt.Sprintf("%sGPU:%s %s", color, reset, strings.TrimSpace(line)))
-			}
 
+	var gpus []string
+	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+		line = strings.TrimSpace(strings.Trim(line, "\r"))
+		if line == "" {
+			continue
 		}
-	*/
-	//[00:02.0 VGA compatible controller: Intel Corporation WhiskeyLake-U GT2 [UHD Graphics 620] (rev 02) ]
 
-	line := string(out)
-	line = line[:0] + line[7:]
-	line = strings.Replace(line, "VGA compatible controller:", "", 1)
-	line = strings.TrimSpace(line)
-	result = append(result, fmt.Sprintf("%sGPU:%s %s", color, reset, strings.Replace(line, "\n", "", 1)))
-	return strings.Join(result, "")
+		if runtime.GOOS == "linux" {
+			if _, name, ok := strings.Cut(line, ": "); ok {
+				if second := strings.Index(name, ": "); second >= 0 {
+					name = name[second+2:]
+				}
+				line = strings.TrimSpace(name)
+			}
+		} else if runtime.GOOS == "darwin" {
+			for _, prefix := range []string{"Chipset Model:", "Model:"} {
+				if value, found := strings.CutPrefix(line, prefix); found {
+					line = strings.TrimSpace(value)
+					break
+				}
+			}
+		}
+
+		if line != "" && !strings.Contains(strings.Join(gpus, ", "), line) {
+			gpus = append(gpus, line)
+		}
+	}
+
+	if len(gpus) == 0 {
+		return ""
+	}
+
+	return fmt.Sprintf("%sGPU:%s %s", color, reset, strings.Join(gpus, ", "))
 }
 
 func displayMemory(color string, reset string) string {
@@ -291,8 +299,9 @@ func displayDisk(color string, reset string) string {
 }
 
 func displayNetwork(color string, reset string) string {
-	if runtime.GOOS == "windows" {
+	var result []string
 
+	if runtime.GOOS == "windows" {
 		info, err := host.Info()
 		if err != nil {
 			return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
@@ -312,41 +321,34 @@ func displayNetwork(color string, reset string) string {
 			}
 		}
 	} else {
-		var cmd *exec.Cmd
-		cmd = exec.Command("ip", "a")
-
-		out, err := cmd.CombinedOutput()
+		out, err := exec.Command("ip", "a").CombinedOutput()
 		if err != nil {
 			return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
 		}
 
-		lines := strings.Split(string(out), "\n")
-
-		var result []string
-
-		for _, line := range lines {
-			if strings.Contains(line, "inet ") && !strings.Contains(line, "127.0.0.1") {
-				parts := strings.Split(line, " ")
-				if len(parts) > 1 {
-					result = append(result, fmt.Sprintf("%sLocal IP:%s %s", color, reset, parts[1]))
-				}
+		for _, line := range strings.Split(string(out), "\n") {
+			fields := strings.Fields(line)
+			if len(fields) < 2 {
+				continue
 			}
-			if strings.Contains(line, "inet6 ") && !strings.Contains(line, "::1") {
-				parts := strings.Split(line, " ")
-				if len(parts) > 1 {
-					result = append(result, fmt.Sprintf("%sLocal IP:%s %s", color, reset, parts[1]))
-				}
+
+			address := strings.Trim(fields[1], ",")
+			if fields[0] == "inet" && fields[1] != "127.0.0.1" && !strings.HasPrefix(fields[1], "127.") {
+				result = append(result, fmt.Sprintf("%sLocal IPv4:%s %s", color, reset, address))
 			}
-			if strings.Contains(line, "link/ether") {
-				parts := strings.Split(line, " ")
-				if len(parts) > 1 {
-					result = append(result, fmt.Sprintf("%sMAC:%s %s", color, reset, parts[1]))
-				}
+			if fields[0] == "inet6" && fields[1] != "::1" && !strings.HasPrefix(fields[1], "fe80:") {
+				result = append(result, fmt.Sprintf("%sLocal IPv6:%s %s", color, reset, address))
+			}
+			if fields[0] == "link/ether" {
+				result = append(result, fmt.Sprintf("%sMAC:%s %s", color, reset, fields[1]))
 			}
 		}
-		return strings.Join(result, "\n")
 	}
-	return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
+
+	if len(result) == 0 {
+		return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
+	}
+	return strings.Join(result, "\n")
 }
 
 func credits(color string, reset string) string {
