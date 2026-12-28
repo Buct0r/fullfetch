@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-const version = "3.2.2" //updated on date 14/12/26
+const version = "3.2.3" // updated on date 28/12/26
 func main() {
 	var showVersion bool
 	var generate bool
@@ -38,8 +38,10 @@ func main() {
 
 	path := getConfigPath()
 	text := `{
-    "version" : "3.2.2",
-    
+    "version" : "3.2.3",
+  
+		"units" : "GB",
+
    "scheme": "all",
     
     "schemes" : {
@@ -913,7 +915,7 @@ func main() {
 		configPath := filepath.Join(userConfigDir, "fullfetch", "config.json")
 
 		if path == "" {
-			if err := os.MkdirAll(filepath.Dir(configPath), 0755); err != nil {
+			if err := os.MkdirAll(filepath.Dir(configPath), 0o755); err != nil {
 				fmt.Println("Error, the creation of the config file requires sudo privileges. Run the command again with 'sudo fullfetch -gen'")
 			}
 			newFile, err := os.Create(configPath)
@@ -943,7 +945,6 @@ func main() {
 	if showConfig {
 		if path != "" {
 			fmt.Println("The config file is located at: ", path)
-
 		} else {
 			fmt.Println("Config file doesn't exists yet. To create it, run 'fullfetch -gen' to create it")
 		}
@@ -981,7 +982,6 @@ func main() {
 	}
 
 	fmt.Print("\n")
-
 }
 
 func checkNewVersion() error {
@@ -1057,11 +1057,11 @@ func migrateConfig(defaultJSON string, configPath string) {
 	data, err := os.ReadFile(configPath)
 	if err != nil {
 		fmt.Println("No existing config found. Creating default config at", configPath)
-		if err := os.MkdirAll(filepath.Dir(configPath), 0755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(configPath), 0o755); err != nil {
 			fmt.Println("Error creating config directory:", err)
 			os.Exit(1)
 		}
-		if err := os.WriteFile(configPath, []byte(defaultJSON+"\n"), 0644); err != nil {
+		if err := os.WriteFile(configPath, []byte(defaultJSON+"\n"), 0o644); err != nil {
 			fmt.Println("Error writing config file:", err)
 			os.Exit(1)
 		}
@@ -1091,7 +1091,7 @@ func migrateConfig(defaultJSON string, configPath string) {
 		os.Exit(1)
 	}
 
-	if err := os.WriteFile(configPath, append(merged, '\n'), 0644); err != nil {
+	if err := os.WriteFile(configPath, append(merged, '\n'), 0o644); err != nil {
 		fmt.Println("Error writing config file:", err)
 		os.Exit(1)
 	}

@@ -25,7 +25,7 @@
         {
           default = pkgs.buildGoModule {
             pname = "fullfetch";
-            version = "3.2.2";
+            version = "3.2.3";
             src = self;
 
             vendorHash = "sha256-AD1mKyl4bJZUubcxBIjvVoT5AYL+pskKxBYwdTScqjQ=";

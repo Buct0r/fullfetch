@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net"
 	"os"
@@ -54,6 +55,32 @@ func getConfigPath() string {
 	}
 	// Not found anywhere
 	return ""
+}
+
+func loadUnits() (string, error) {
+	var cfg Config
+
+	path := getConfigPath()
+
+	file, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+
+	defer func() {
+		if err := file.Close(); err != nil {
+			fmt.Println("Error closing config file:", err)
+		}
+	}()
+
+	if err := json.NewDecoder(file).Decode(&cfg); err != nil {
+		fmt.Println("Error loading config, check your JSON syntax\nerror:", err)
+		return "", err
+	}
+
+	Units := cfg.Units
+
+	return Units, nil
 }
 
 func showTitle(color string, reset string) string {
@@ -231,11 +258,26 @@ func displayMemory(color string, reset string) string {
 	if err != nil {
 		return fmt.Sprintf("%sMemory:%s Error retrieving information", color, reset)
 	}
-	used := out.Used / 1e6
-	total := out.Total / 1e6
+	units, err := loadUnits()
+	if err != nil {
+		return fmt.Sprintf("%sMemory:%s Error retrieving information", color, reset)
+	}
+	var used float64
+	var total float64
+	if units == "GB" || units == "gb" {
+		usedBefore := out.Used
+		totalBefore := out.Total
+
+		used = float64(usedBefore) / 1e9
+		total = float64(totalBefore) / 1e9
+
+	} else {
+		used = float64(out.Used) / 1e6
+		total = float64(out.Total) / 1e6
+	}
 	var percent uint64 = 0
 	if total > 0 {
-		percent = (used * 100) / total
+		percent = (uint64(used) * 100) / uint64(total)
 	}
 	var color2 string
 	if percent >= 50 && percent < 90 {
@@ -245,7 +287,7 @@ func displayMemory(color string, reset string) string {
 	} else {
 		color2 = "\033[32m"
 	}
-	return fmt.Sprintf("%sMemory:%s %vMB / %vMB (%s%v%%%s)", color, reset, used, total, color2, int64(percent), reset)
+	return fmt.Sprintf("%sMemory:%s %.2f%s / %.2f%s (%s%v%%%s)", color, reset, used, units, total, units, color2, int64(percent), reset)
 }
 
 func displaySwap(color string, reset string) string {
@@ -253,11 +295,26 @@ func displaySwap(color string, reset string) string {
 	if err != nil {
 		return fmt.Sprintf("%sSwap:%s Error retrieving information", color, reset)
 	}
-	used := out.Used / 1024 / 1024
-	total := out.Total / 1024 / 1024
+	units, err := loadUnits()
+	if err != nil {
+		return fmt.Sprintf("%sSwap:%s Error retrieving information", color, reset)
+	}
+
+	var used float64
+	var total float64
+
+	if units == "GB" || units == "gb" {
+		used = float64(out.Used) / 1024 / 1024 / 1024
+		total = float64(out.Total) / 1024 / 1024 / 1024
+	} else {
+		used = float64(out.Used) / 1024 / 1024
+		total = float64(out.Total) / 1024 / 1024
+
+	}
+
 	var percent uint64 = 0
 	if total > 0 {
-		percent = (used * 100) / total
+		percent = (uint64(used) * 100) / uint64(total)
 	}
 	var color2 string
 	if percent >= 50 && percent < 90 {
@@ -267,7 +324,7 @@ func displaySwap(color string, reset string) string {
 	} else {
 		color2 = "\033[32m"
 	}
-	return fmt.Sprintf("%sSwap:%s %vMB / %vMB (%s%v%%%s)", color, reset, used, total, color2, int64(percent), reset)
+	return fmt.Sprintf("%sSwap:%s %.2f%s / %.2f%s (%s%v%%%s)", color, reset, used, units, total, units, color2, int64(percent), reset)
 }
 
 func displayDisk(color string, reset string) string {
@@ -275,8 +332,16 @@ func displayDisk(color string, reset string) string {
 	if err != nil {
 		return fmt.Sprintf("%sDisk:%s Error retrieving information", color, reset)
 	}
+	units, err := loadUnits()
+	if err != nil {
+		return fmt.Sprintf("%sDisk:%s Error retrieving information", color, reset)
+	}
+
 	var result []string
 	for _, part := range quantity {
+		if part.Mountpoint == "/boot" {
+			continue
+		}
 		usage, err := disk.Usage(part.Mountpoint)
 		if err != nil {
 			return fmt.Sprintf("%sDisk:%s Error retrieving information", color, reset)
@@ -293,7 +358,11 @@ func displayDisk(color string, reset string) string {
 		} else {
 			color2 = "\033[32m"
 		}
-		result = append(result, fmt.Sprintf("%sDisk:%s %s - %vGB / %vGB (%s%v%%%s)", color, reset, part.Mountpoint, usage.Used/1e9, usage.Total/1e9, color2, percent, reset))
+		if units == "GB" || units == "gb" {
+			result = append(result, fmt.Sprintf("%sDisk:%s %s - %vGB / %vGB (%s%v%%%s)", color, reset, part.Mountpoint, usage.Used/1e9, usage.Total/1e9, color2, percent, reset))
+		} else {
+			result = append(result, fmt.Sprintf("%sDisk:%s %s - %vMB / %vMB (%s%v%%%s)", color, reset, part.Mountpoint, usage.Used/1e6, usage.Total/1e6, color2, percent, reset))
+		}
 	}
 	return strings.Join(result, "\n")
 }
@@ -321,27 +390,63 @@ func displayNetwork(color string, reset string) string {
 			}
 		}
 	} else {
-		out, err := exec.Command("ip", "a").CombinedOutput()
+		interfaces, err := net.Interfaces()
 		if err != nil {
-			return fmt.Sprintf("%sLocal IP:%s Error retrieving information", color, reset)
+			return fmt.Sprintf("%sLocal IP:%s %v", color, reset, err)
 		}
 
-		for _, line := range strings.Split(string(out), "\n") {
-			fields := strings.Fields(line)
-			if len(fields) < 2 {
+		for _, iface := range interfaces {
+			if iface.Flags&net.FlagUp == 0 || iface.Flags&net.FlagLoopback != 0 {
 				continue
 			}
 
-			address := strings.Trim(fields[1], ",")
-			if fields[0] == "inet" && fields[1] != "127.0.0.1" && !strings.HasPrefix(fields[1], "127.") {
-				result = append(result, fmt.Sprintf("%sLocal IPv4:%s %s", color, reset, address))
+			addrs, err := iface.Addrs()
+			if err != nil {
+				return fmt.Sprintf("%sLocal IP:%s Could not read %s: %v", color, reset, iface.Name, err)
 			}
-			if fields[0] == "inet6" && fields[1] != "::1" && !strings.HasPrefix(fields[1], "fe80:") {
-				result = append(result, fmt.Sprintf("%sLocal IPv6:%s %s", color, reset, address))
+
+			var ipv4, ipv6 []string
+			for _, addr := range addrs {
+				ipNet, ok := addr.(*net.IPNet)
+				if !ok {
+					continue
+				}
+
+				ip := ipNet.IP
+				if ip.IsLoopback() || ip.IsUnspecified() ||
+					ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() {
+					continue
+				}
+
+				prefix, bits := ipNet.Mask.Size()
+				if bits == 0 {
+					continue
+				}
+				cidr := fmt.Sprintf("%s/%d", ip, prefix)
+
+				if ip.To4() != nil {
+					ipv4 = append(ipv4, cidr)
+				} else if ip.To16() != nil {
+					ipv6 = append(ipv6, cidr)
+				}
 			}
-			if fields[0] == "link/ether" {
-				result = append(result, fmt.Sprintf("%sMAC:%s %s", color, reset, fields[1]))
+
+			if len(ipv4) > 0 {
+				result = append(result, fmt.Sprintf(
+					"%sLocal IPv4 (%s):%s %s", color, iface.Name, reset, strings.Join(ipv4, ", "),
+				))
 			}
+			if len(ipv6) > 0 {
+				result = append(result, fmt.Sprintf(
+					"%sLocal IPv6 (%s):%s %s", color, iface.Name, reset, strings.Join(ipv6, ", "),
+				))
+			}
+			/*if len(iface.HardwareAddr) > 0 {
+				result = append(result, fmt.Sprintf(
+					"%sMAC (%s):%s %s", color, iface.Name, reset, iface.HardwareAddr,
+				))
+			}
+			*/
 		}
 	}
 

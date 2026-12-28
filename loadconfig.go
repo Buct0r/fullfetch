@@ -18,6 +18,7 @@ type Config struct {
 	Arts    map[string][]string          `json:"arts"`
 	Art     string                       `json:"art"`
 	AutoArt bool                         `json:"auto_art"`
+	Units   string                       `json:"units"`
 }
 
 func mergeConfigs(user *Config, defaults Config) {
@@ -107,7 +108,7 @@ func loadConfig(scheme string) error {
 	} else {
 		file, err := os.Open(path)
 		if err != nil {
-			fmt.Println("Error opening config file") //or using default config
+			fmt.Println("Error opening config file") // or using default config
 			return err
 		}
 
@@ -271,7 +272,7 @@ func loadConfig(scheme string) error {
 		for _, key := range selectedOrder {
 			if value, ok := selectedScheme[key]; ok && value {
 				if fn, ok := actions[key]; ok {
-					colorname := selectedColors[key] //og
+					colorname := selectedColors[key] // og
 					colorCode := colors[colorname]
 					reset := colors["Reset"]
 					output := fn(colorCode, reset)
